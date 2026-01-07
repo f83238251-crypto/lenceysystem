@@ -1,0 +1,24 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Reglas para órdenes de servicio y evidencias fotográficas
+    match /serviceOrders/{customerId}/{serviceOrderId}/{fileName} {
+      // Solo lectura para todos (cualquier usuario autenticado)
+      allow read: if request.auth != null;
+      
+      // Permitir escritura solo al usuario autenticado (técnico)
+      // Las fotos se suben con el ID de cliente y orden de servicio
+      allow write: if request.auth != null && 
+                      request.resource.size < 5 * 1024 * 1024 &&
+                      request.resource.contentType.matches('image/.*');
+      
+      // Permitir eliminación solo al usuario autenticado
+      allow delete: if request.auth != null;
+    }
+
+    // Regla por defecto: denegar acceso a todo lo demás
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
